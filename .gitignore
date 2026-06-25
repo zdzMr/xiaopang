@@ -1,0 +1,13 @@
+# 微信开发者工具本地私有配置
+project.private.config.json
+
+# 系统文件
+.DS_Store
+
+# 依赖
+node_modules/
+
+# Web 预览文件（非微信小游戏产物）
+index.html
+style.css
+web-game.js
