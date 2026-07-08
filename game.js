@@ -3,8 +3,8 @@
  * Tower Defense - WeChat Mini Game
  *
  * 特性：
- * - 5种防御塔（弓箭、炮塔、魔法、冰霜、毒塔）
- * - 6种敌人类型，含BOSS
+ * - 5种防御塔（弓箭、石弹、魔法、冰霜、藤蔓）
+ * - 6种角色类型，含胖队长
  * - 5个精心设计的关卡，逐步递增难度
  * - 塔升级系统（3级）
  * - 塔出售系统
@@ -65,4 +65,4 @@ function mainRenderLoop() {
 
 wx.onShow(() => {});
 init();
-console.log('🏰 塔防战争已启动');
+console.log('🏰 小胖子快跑已启动');

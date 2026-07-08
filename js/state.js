@@ -6,6 +6,7 @@ const SharedState = {
   gameSpeed: 1,
   currentScreen: 'menu',
   unlockedLevels: [1],
+  levelStars: {},
   totalGold: 0,
   settings: { music: true, sfx: true },
   selectedTowerType: null,

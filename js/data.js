@@ -12,7 +12,7 @@
 
 const LEVELS = [
   {
-    id: 1, name: '初入战场', desc: '熟悉基本操作',
+    id: 1, name: '初入战场', desc: '小胖来啦，建塔防守！',
     startGold: 250, startLives: 20,
     map: [
       [1,1,1,1,1,0,0,0,0],
@@ -37,7 +37,7 @@ const LEVELS = [
     levelMul: 0.5,
   },
   {
-    id: 2, name: '双线作战', desc: '路径更长，需要升级1-2次弓箭',
+    id: 2, name: '双线作战', desc: '两路进攻，合理布局！',
     startGold: 300, startLives: 18,
     map: [
       [1,1,1,1,0,0,0,0,0],
@@ -63,7 +63,7 @@ const LEVELS = [
     levelMul: 1.0,
   },
   {
-    id: 3, name: '三叉路口', desc: 'S型弯道，需要多种塔配合',
+    id: 3, name: '三叉路口', desc: '三路小胖，考验策略！',
     startGold: 280, startLives: 15,
     map: [
       [1,0,0,0,0,0,0,0,0],
@@ -89,7 +89,7 @@ const LEVELS = [
     levelMul: 1.8,
   },
   {
-    id: 4, name: '冰封要塞', desc: '双入口洪流，主力塔需Lv2',
+    id: 4, name: '河道阻击', desc: '水路来袭，严防死守！',
     startGold: 350, startLives: 12,
     map: [
       [1,1,1,0,0,0,1,1,1],
@@ -116,7 +116,7 @@ const LEVELS = [
     levelMul: 2.5,
   },
   {
-    id: 5, name: '死亡迷宫', desc: '狭长通道，主力塔需要Lv3',
+    id: 5, name: '山地险途', desc: '地形复杂，步步为营！',
     startGold: 380, startLives: 10,
     map: [
       [1,1,1,1,0,0,0,0,0],
@@ -142,7 +142,7 @@ const LEVELS = [
     levelMul: 3.5,
   },
   {
-    id: 6, name: '魔王降临', desc: 'BOSS潮！全塔Lv2+，主力Lv3',
+    id: 6, name: '十字要塞', desc: '四面来袭，坚守要塞！',
     startGold: 420, startLives: 8,
     map: [
       [1,1,1,1,0,0,0,1,1],
@@ -168,7 +168,7 @@ const LEVELS = [
     levelMul: 5.0,
   },
   {
-    id: 7, name: '无尽深渊', desc: '终极挑战！满级塔+完美布局才有机会',
+    id: 7, name: '最终决战', desc: '终极挑战，守护家园！',
     startGold: 450, startLives: 5,
     map: [
       [1,1,1,0,0,0,0,0,0],
@@ -207,8 +207,8 @@ const TOWER_STATS = {
     ]
   },
   cannon: {
-    name: '炮塔', cost: 120, range: 110, damage: 32, attackSpeed: 180, splash: 40,
-    color: '#e74c3c', upgradeCost: 80, icon: '💣',
+    name: '石弹塔', cost: 120, range: 110, damage: 32, attackSpeed: 180, splash: 40,
+    color: '#e67e22', upgradeCost: 80, icon: '🎯',
     desc: '范围溅射，克制密集群敌',
     upgrades: [
       { cost: 100, damage: 55, range: 125, attackSpeed: 168, splash: 50 },
@@ -219,7 +219,7 @@ const TOWER_STATS = {
   magic: {
     name: '魔法塔', cost: 150, range: 150, damage: 22, attackSpeed: 165, splash: 0,
     color: '#9b59b6', upgradeCost: 100, icon: '🔮',
-    desc: '高伤远程，对BOSS特攻',
+    desc: '高伤远程，克制强敌',
     upgrades: [
       { cost: 120, damage: 40, range: 165, attackSpeed: 155 },
       { cost: 240, damage: 72, range: 185, attackSpeed: 146 },
@@ -237,9 +237,9 @@ const TOWER_STATS = {
     ]
   },
   poison: {
-    name: '毒塔', cost: 110, range: 120, damage: 6, attackSpeed: 155, poisonDamage: 4, poisonDuration: 200,
-    color: '#00b894', upgradeCost: 75, icon: '☠️',
-    desc: '持续中毒，克制高血量',
+    name: '藤蔓塔', cost: 110, range: 120, damage: 6, attackSpeed: 155, poisonDamage: 4, poisonDuration: 200,
+    color: '#00b894', upgradeCost: 75, icon: '🌿',
+    desc: '持续缠绕，克制高血量',
     upgrades: [
       { cost: 90, damage: 12, range: 135, attackSpeed: 146, poisonDamage: 8, poisonDuration: 250 },
       { cost: 190, damage: 22, range: 150, attackSpeed: 138, poisonDamage: 15, poisonDuration: 300 },
@@ -249,12 +249,12 @@ const TOWER_STATS = {
 };
 
 const ENEMY_STATS = {
-  normal: { name: '小兵', hp: 250, speed: 0.75, reward: 12, color: '#e74c3c', size: 1.8 },
-  fast: { name: '疾行者', hp: 160, speed: 1.8, reward: 18, color: '#f39c12', size: 1.5 },
-  heavy: { name: '重装兵', hp: 900, speed: 0.45, reward: 35, color: '#8e44ad', size: 2.2 },
-  boss: { name: 'BOSS', hp: 3000, speed: 0.38, reward: 100, color: '#c0392b', size: 2.8 },
-  flying: { name: '飞行者', hp: 180, speed: 1.3, reward: 22, color: '#3498db', size: 1.5 },
-  healer: { name: '治疗师', hp: 280, speed: 0.7, reward: 35, color: '#2ecc71', size: 1.7 },
+  normal: { name: '小胖', hp: 250, speed: 0.75, reward: 12, color: '#FF9800', size: 1.8 },
+  fast: { name: '快跑小胖', hp: 160, speed: 1.8, reward: 18, color: '#FFB74D', size: 1.5 },
+  heavy: { name: '大胖', hp: 900, speed: 0.45, reward: 35, color: '#9575CD', size: 2.2 },
+  boss: { name: '胖队长', hp: 3000, speed: 0.38, reward: 100, color: '#FF7043', size: 2.8 },
+  flying: { name: '飞胖', hp: 180, speed: 1.3, reward: 22, color: '#64B5F6', size: 1.5 },
+  healer: { name: '补给胖', hp: 280, speed: 0.7, reward: 35, color: '#81C784', size: 1.7 },
 };
 
 const WAVE_BONUS = 100;

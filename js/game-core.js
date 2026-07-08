@@ -2,6 +2,7 @@
 const { LEVELS, TOWER_STATS, ENEMY_STATS, WAVE_BONUS } = require('./data');
 const { SharedState } = require('./state');
 const { SAFE_AREA } = require('./consts');
+const { UI } = require('./ui-draw');
 
 let TOWER_COLORS;
 let frameCallback = null;
@@ -135,7 +136,7 @@ function updateEnemies(dt) {
     }
     if (e.pathIndex + 1 >= e.path.length) {
       e.dead = true; gs.lives--; gs.livesLost++;
-      spawnParticles(e.x, e.y, '#e74c3c', 10);
+      spawnParticles(e.x, e.y, '#FFB74D', 10);
       continue;
     }
     // 前一个格子上的其他敌人
@@ -310,6 +311,8 @@ function onLevelComplete() {
   if (stars >= 1 && !SharedState.unlockedLevels.includes(gs.levelId + 1) && gs.levelId < LEVELS.length) {
     SharedState.unlockedLevels.push(gs.levelId + 1);
   }
+  const prev = SharedState.levelStars[gs.levelId] || 0;
+  if (stars > prev) SharedState.levelStars[gs.levelId] = stars;
   saveGame();
 }
 
@@ -317,6 +320,7 @@ function saveGame() {
   try {
     wx.setStorageSync('td_save', {
       unlocked: SharedState.unlockedLevels,
+      levelStars: SharedState.levelStars,
       gold: SharedState.totalGold,
       settings: SharedState.settings,
     });
@@ -328,6 +332,7 @@ function loadGame() {
     const d = wx.getStorageSync('td_save');
     if (d) {
       SharedState.unlockedLevels = d.unlocked || [1];
+      SharedState.levelStars = d.levelStars || {};
       SharedState.totalGold = d.gold || 0;
       SharedState.settings = d.settings || { music: true, sfx: true };
     }
@@ -341,7 +346,7 @@ function getCellSize() {
 
 function getGridOffset() {
   const cs = getCellSize();
-  const topBarH = 48 + SAFE_AREA.top;
+  const topBarH = UI.TOP_BAR_H + SAFE_AREA.top;
   return { x: Math.floor((getWinW() - cs * 9) / 2), y: topBarH };
 }
 

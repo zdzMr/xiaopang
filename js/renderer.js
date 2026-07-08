@@ -2,6 +2,10 @@
 const { LEVELS, TOWER_STATS, ENEMY_STATS } = require('./data');
 const { SharedState } = require('./state');
 const { TOWER_COLORS, SAFE_AREA } = require('./consts');
+const UI_DRAW = require('./ui-draw');
+const { UI, drawMeadowBackground, drawOutlinedText, drawCastleIcon, drawGradientButton,
+  drawLevelCard, drawLockedSlotCard, drawPillBadge, drawBottomTowerBar, drawRibbonBanner,
+  drawSettingsRow, drawStarRow, drawPathMarker } = UI_DRAW;
 
 let canvas, ctx, winW = 375, winH = 667;
 let _getCellSize, _getGridOffset;
@@ -48,79 +52,48 @@ function txt(text, x, y, color, size, align) {
   ctx.fillText(text, x, y);
 }
 
-function bgGrad() {
-  const g = ctx.createLinearGradient(0, 0, 0, winH);
-  g.addColorStop(0, '#87CEEB');   // 天蓝
-  g.addColorStop(0.3, '#98D8C8');
-  g.addColorStop(0.6, '#7CB342'); // 草地绿
-  g.addColorStop(1, '#558B2F');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, winW, winH);
-}
+function bgGrad() { drawMeadowBackground(ctx, winW, winH); }
 
 // ======== Menu ========
 function drawMenu() {
-  clear(); bgGrad();
-  // 飘动的花草粒子
-  for (let i = 0; i < 20; i++) {
-    const t = Date.now() * 0.0003 + i * 3.1;
-    const px = (Math.sin(t + i)*0.4 + 0.5) * winW;
-    const py = (Math.cos(t*0.7 + i*0.5)*0.15 + 0.5 + Math.sin(t*0.3 + i)*0.1) * winH;
-    ctx.fillStyle = `rgba(${100+i*6%80},${180+i*4%60},${60+i*3%40},0.25)`;
-    ctx.beginPath(); ctx.arc(px, py, 2 + (i%3), 0, Math.PI*2); ctx.fill();
-    // 叶子形状
-    ctx.fillStyle = 'rgba(120,180,80,0.15)';
-    ctx.save(); ctx.translate(px, py); ctx.rotate(t*0.5);
-    ctx.fillRect(-3, -1, 6, 2); ctx.restore();
-  }
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `bold ${Math.round(winW*0.11)}px sans-serif`;
-  ctx.fillStyle = '#2E7D32'; ctx.shadowColor = 'rgba(46,125,50,0.5)'; ctx.shadowBlur = 30;
-  ctx.fillText('🏰 小胖快跑', winW/2, winH*0.2 + SAFE_AREA.top);
-  ctx.shadowBlur = 0;
-  txt('塔防游戏 · 建造防御塔 · 消灭小胖守卫阵地', winW/2, winH*0.3 + SAFE_AREA.top, 'rgba(80,80,80,0.7)', winW*0.035);
-  
-  const bw = winW*0.65, bh = 50, bx = (winW-bw)/2;
-  btn(bx, winH*0.44, bw, bh, '#388E3C', 12);
-  txt('🎮 开始游戏', bx+bw/2, winH*0.44+bh/2, '#fff', winW*0.045);
-  btn(bx, winH*0.44+bh+14, bw, bh, '#43A047', 12);
-  txt('📊 关卡选择', bx+bw/2, winH*0.44+bh+14+bh/2, '#fff', winW*0.04);
-  btn(bx, winH*0.44+(bh+14)*2, bw, bh, '#66BB6A', 12);
-  txt('⚙️ 设置', bx+bw/2, winH*0.44+(bh+14)*2+bh/2, '#fff', winW*0.04);
-  txt(`v1.1.0 · ${LEVELS.length}关`, winW/2, winH-20, '#555', winW*0.03);
+  clear(); drawMeadowBackground(ctx, winW, winH);
+  const top = SAFE_AREA.top;
+  const titleY = winH * 0.18 + top;
+  drawCastleIcon(ctx, winW / 2 - winW * 0.22, titleY, winW * 0.12);
+  drawOutlinedText(ctx, '小胖子快跑', winW / 2 + winW * 0.06, titleY, winW * 0.092, '#43A047', '#fff', 'center', '#A5D6A7');
+  txt('塔防游戏 · 建造防御塔 · 阻挡淘气小胖，守护可爱阵地', winW / 2, titleY + winH * 0.07, '#555', winW * 0.034);
+
+  const bw = winW * 0.72, bh = 52, bx = (winW - bw) / 2;
+  drawGradientButton(ctx, bx, winH * 0.42, bw, bh, '#2E7D32', '#43A047', '🎮', '开始游戏');
+  drawGradientButton(ctx, bx, winH * 0.42 + bh + 14, bw, bh, '#388E3C', '#66BB6A', '📊', '关卡选择');
+  drawGradientButton(ctx, bx, winH * 0.42 + (bh + 14) * 2, bw, bh, '#558B2F', '#81C784', '⚙️', '设置');
+  txt(`v1.1.0 · ${LEVELS.length}关`, winW / 2, winH - 24, '#444', winW * 0.03);
 }
 
 // ======== Level Select ========
 function drawLevelSelect() {
-  clear(); bgGrad();
-  txt('选 择 关 卡', winW/2, SAFE_AREA.top + 30, '#2E7D32', winW*0.055);
-  txt('← 返回', 40, SAFE_AREA.top + 30, '#555', winW*0.04, 'left');
-  const cpr = 2, cw = winW*0.42, ch = winW*0.33, sx = (winW-(cw*2+12))/2;
+  clear(); drawMeadowBackground(ctx, winW, winH);
+  const top = SAFE_AREA.top;
+  txt('← 返回', 36, top + 28, '#555', winW * 0.04, 'left');
+  drawOutlinedText(ctx, '选择关卡', winW / 2, top + 28, winW * 0.065, '#2E7D32', '#fff');
+  ctx.font = `${Math.round(winW * 0.04)}px sans-serif`;
+  ctx.fillText('🍃', winW / 2 - winW * 0.22, top + 28);
+  ctx.fillText('🍃', winW / 2 + winW * 0.22, top + 28);
+
+  const cpr = 2, cw = winW * 0.44, ch = winW * 0.24, sx = (winW - (cw * 2 + 10)) / 2;
   for (let i = 0; i < LEVELS.length; i++) {
     const lv = LEVELS[i];
-    const cx = sx + (i%cpr)*(cw+12), cy = SAFE_AREA.top + 68 + Math.floor(i/cpr)*(ch+12);
+    const cx = sx + (i % cpr) * (cw + 10);
+    const cy = top + 62 + Math.floor(i / cpr) * (ch + 10);
     const unlocked = SharedState.unlockedLevels.includes(lv.id);
-    ctx.fillStyle = unlocked ? 'rgba(46,125,50,0.1)' : 'rgba(0,0,0,0.08)';
-    rRect(cx, cy, cw, ch, 12); ctx.fill();
-    if (unlocked) {
-      ctx.strokeStyle = `rgba(46,125,50,${0.4+Math.sin(Date.now()*0.002+i)*0.15})`;
-      ctx.lineWidth = 2; rRect(cx, cy, cw, ch, 12); ctx.stroke();
-    }
-    ctx.font = `bold ${Math.round(winW*0.075)}px sans-serif`;
-    ctx.fillStyle = unlocked ? '#2E7D32' : '#888';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(unlocked ? lv.name : '🔒', cx+cw/2, cy+ch*0.22);
-    ctx.font = `${Math.round(winW*0.032)}px sans-serif`;
-    ctx.fillStyle = unlocked ? '#555' : '#666';
-    ctx.fillText(unlocked ? `第${lv.id}关` : '未解锁', cx+cw/2, cy+ch*0.45);
-    ctx.font = `${Math.round(winW*0.025)}px sans-serif`;
-    ctx.fillStyle = unlocked ? '#777' : '#555';
-    ctx.fillText(unlocked ? lv.desc : '', cx+cw/2, cy+ch*0.68);
-    if (unlocked) {
-      const stars = Math.ceil(lv.levelMul * 3);
-      ctx.font = `${Math.round(winW*0.03)}px sans-serif`;
-      ctx.fillText('⭐'.repeat(Math.min(stars, 3)), cx+cw/2, cy+ch*0.88);
-    }
+    const earned = SharedState.levelStars[lv.id] || 0;
+    drawLevelCard(ctx, lv, cx, cy, cw, ch, unlocked, earned);
   }
+  // 第 8 格占位（未解锁）
+  const lockIdx = LEVELS.length;
+  const lx = sx + (lockIdx % cpr) * (cw + 10);
+  const ly = top + 62 + Math.floor(lockIdx / cpr) * (ch + 10);
+  drawLockedSlotCard(ctx, lx, ly, cw, ch);
 }
 
 // ======== Game ========
@@ -188,6 +161,14 @@ function drawGrid(gs) {
       ctx.beginPath(); ctx.arc(x+cs*0.3, y+cs*0.3, cs*0.1, 0, Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(x+cs*0.7, y+cs*0.7, cs*0.06, 0, Math.PI*2); ctx.fill();
     }
+  }
+
+  // 路径起终点标记
+  const path = gs.levelData.path;
+  if (path && path.length > 1) {
+    const p0 = path[0], p1 = path[path.length - 1];
+    drawPathMarker(ctx, go.x + p0[1] * cs + cs / 2, go.y + p0[0] * cs + cs / 2, cs, 'spawn');
+    drawPathMarker(ctx, go.x + p1[1] * cs + cs / 2, go.y + p1[0] * cs + cs / 2, cs, 'base');
   }
 
   // 选中武器时在触摸悬停的格子上画范围圈
@@ -325,24 +306,21 @@ function drawTowers(gs) {
         break;
       }
       case 'poison': {
-        // 化学瓶 / 药水瓶形状
+        // 藤蔓塔 — 花盆 + 绿叶
         const hs = bs*0.6;
-        // 瓶身
+        ctx.fillStyle = '#8D6E63';
+        rRect(t.x-hs*0.4, t.y+hs*0.05, hs*0.8, hs*0.35, 3); ctx.fill();
         ctx.fillStyle = bc;
-        rRect(t.x-hs*0.45, t.y-hs*0.3, hs*0.9, hs*0.85, 3); ctx.fill();
-        // 瓶颈
-        ctx.fillStyle = dark;
-        ctx.fillRect(t.x-4, t.y-hs*0.5, 8, hs*0.25);
-        // 瓶口
-        ctx.fillStyle = '#666';
-        ctx.fillRect(t.x-5, t.y-hs*0.55, 10, 4);
-        // 毒液反光
-        ctx.fillStyle = 'rgba(255,255,255,0.15)';
-        ctx.fillRect(t.x-hs*0.2, t.y-hs*0.1, hs*0.15, hs*0.3);
-        // 毒气泡泡
-        ctx.fillStyle = 'rgba(160,255,200,0.3)';
-        ctx.beginPath(); ctx.arc(t.x-hs*0.1, t.y+hs*0.15, 2, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.arc(t.x+hs*0.15, t.y+hs*0.25, 2.5, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(t.x, t.y-hs*0.05, hs*0.42, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#66BB6A';
+        for (let li = 0; li < 4; li++) {
+          const a = li * Math.PI / 2 - Math.PI / 4;
+          ctx.beginPath();
+          ctx.ellipse(t.x + Math.cos(a)*hs*0.35, t.y - hs*0.15 + Math.sin(a)*hs*0.2, hs*0.18, hs*0.1, a, 0, Math.PI*2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#A5D6A7';
+        ctx.beginPath(); ctx.arc(t.x, t.y-hs*0.2, hs*0.12, 0, Math.PI*2); ctx.fill();
         break;
       }
       default: {
@@ -379,15 +357,15 @@ function drawTowers(gs) {
 
 function drawTowerPanel(idx, gs) {
   const t = gs.towers[idx], s = t.stats;
-  const pw = Math.min(winW*0.88, 300), ph = 120, px = (winW-pw)/2, py = winH - ph - 55;
-  ctx.fillStyle = 'rgba(30,50,20,0.92)';
+  const pw = Math.min(winW*0.88, 300), ph = 120, px = (winW-pw)/2, py = winH - ph - UI.BOTTOM_BAR_H - 8;
+  ctx.fillStyle = '#FFF8E7';
   rRect(px, py, pw, ph, 14); ctx.fill();
-  ctx.strokeStyle = TOWER_COLORS[t.type]||'#fff';
-  ctx.lineWidth = 1.5; rRect(px, py, pw, ph, 14); ctx.stroke();
+  ctx.strokeStyle = TOWER_COLORS[t.type]||'#43A047';
+  ctx.lineWidth = 2; rRect(px, py, pw, ph, 14); ctx.stroke();
 
-  const names = { arrow:'弓箭塔', cannon:'炮塔', magic:'魔法塔', ice:'冰霜塔', poison:'毒塔' };
+  const names = { arrow:'弓箭塔', cannon:'石弹塔', magic:'魔法塔', ice:'冰霜塔', poison:'藤蔓塔' };
   txt(`${names[t.type]||t.type} Lv.${t.level+1}`, px+pw/2, py+18, '#2E7D32', 15);
-  txt(`⚔️${s.damage||0}  📡${Math.round(t.range)}  ⚡${(1000/(s.attackSpeed||40)).toFixed(1)}/s  ${s.splash?`💥${s.splash}`:''}`,
+  txt(`攻击${s.damage||0}  射程${Math.round(t.range)}  攻速${(1000/(s.attackSpeed||40)).toFixed(1)}/s  ${s.splash?`范围${s.splash}`:''}`,
     px+pw/2, py+38, '#777', 11);
   txt(`💰 ${gs.gold}`, px+pw/2, py+54, '#2E7D32', 12);
   
@@ -398,23 +376,28 @@ function drawTowerPanel(idx, gs) {
   rRect(px+10, by, pw*0.38, bh, bh/2); ctx.fill();
   txt(t.level>=3?'⭐ 已满级':`⬆️ 升级 ${uc}💰`, px+10+pw*0.38/2, by+bh/2, canUp?'#fff':'#888', 11);
   const sv = Math.round((s.cost + s.upgrades.slice(0,t.level).reduce((a,u)=>a+(u.cost||0),0))*0.6);
-  ctx.fillStyle = '#c0392b';
+  ctx.fillStyle = '#FF9800';
   rRect(px+pw-10-pw*0.38, by, pw*0.38, bh, bh/2); ctx.fill();
   txt(`💰 出售 ${sv}`, px+pw-10-pw*0.38/2, by+bh/2, '#fff', 11);
 }
 
 function drawTowerPreview(gs) {
-  // 在底部工具栏上方显示当前选中武器的说明
   const stats = TOWER_STATS[SharedState.selectedTowerType];
   if (!stats) return;
-  const names = { arrow:'弓箭塔', cannon:'炮塔', magic:'魔法塔', ice:'冰霜塔', poison:'毒塔' };
-  const tipY = winH - 54;
-  ctx.fillStyle = 'rgba(46,125,50,0.12)';
-  ctx.fillRect(0, tipY-28, winW, 28);
+  const names = { arrow: '弓箭塔', cannon: '石弹塔', magic: '魔法塔', ice: '冰霜塔', poison: '藤蔓塔' };
+  const barH = 32;
+  const barY = winH - UI.BOTTOM_BAR_H - barH - 4;
+  ctx.fillStyle = '#FFF8E7';
+  rRect(8, barY, winW - 16, barH, 10); ctx.fill();
+  ctx.strokeStyle = '#A5D6A7';
+  ctx.lineWidth = 2; rRect(8, barY, winW - 16, barH, 10); ctx.stroke();
   ctx.fillStyle = '#2E7D32';
-  ctx.font = `${Math.round(winW*0.03)}px sans-serif`;
+  ctx.font = `bold ${Math.round(winW * 0.028)}px sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(`🛠️ ${names[SharedState.selectedTowerType]} · ${stats.desc} · 💰${stats.cost} · 📡${stats.range} · ⚔️${stats.damage} · 点击空地放置`, winW/2, tipY-14);
+  ctx.fillText(
+    `${names[SharedState.selectedTowerType]} · ${stats.desc} · 💰${stats.cost} · 射程${stats.range} · 攻击${stats.damage} · 点击空地放置`,
+    winW / 2, barY + barH / 2
+  );
 }
 
 function drawEnemies(gs) {
@@ -450,80 +433,63 @@ function drawEnemies(gs) {
         break;
       }
       case 'fast': {
-        // 流线型快速敌人 — 三角形
-        const rs = sz*0.7;
+        // 快跑小胖 — 圆滚滚 + 速度线
+        const rs = sz*0.65;
         ctx.fillStyle = mainColor;
-        ctx.beginPath();
-        ctx.moveTo(e.x+rs*0.7, bodyY);
-        ctx.lineTo(e.x-rs*0.5, bodyY-rs*0.5);
-        ctx.lineTo(e.x-rs*0.5, bodyY+rs*0.5);
-        ctx.closePath(); ctx.fill();
-        // 眼睛（单眼，凶狠）
+        ctx.beginPath(); ctx.arc(e.x, bodyY, rs*0.55, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(e.x, bodyY, 3, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#c0392b';
-        ctx.beginPath(); ctx.arc(e.x, bodyY, 1.5, 0, Math.PI*2); ctx.fill();
-        // 尾迹
-        ctx.fillStyle = 'rgba(243,156,18,0.3)';
+        ctx.beginPath(); ctx.arc(e.x-3, bodyY-2, 2.5, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x+3, bodyY-2, 2.5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#333';
+        ctx.beginPath(); ctx.arc(e.x-3, bodyY-2, 1.2, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x+3, bodyY-2, 1.2, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,183,77,0.5)'; ctx.lineWidth = 2;
         for (let d = 1; d <= 2; d++) {
-          ctx.beginPath(); ctx.arc(e.x-rs*0.6-d*4, bodyY+(d%2===0?4:-4), 2, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(e.x-rs*0.7-d*5, bodyY-3); ctx.lineTo(e.x-rs*0.5-d*5, bodyY-3); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(e.x-rs*0.7-d*5, bodyY+3); ctx.lineTo(e.x-rs*0.5-d*5, bodyY+3); ctx.stroke();
         }
         break;
       }
       case 'heavy': {
-        // 重装兵 — 方形大块头
+        // 大胖 — 圆润大块头
         const rs = sz*0.8;
-        // 身体
-        ctx.fillStyle = darkColor;
-        rRect(e.x-rs*0.5, bodyY-rs*0.5, rs, rs, 3); ctx.fill();
-        // 盔甲纹理
         ctx.fillStyle = mainColor;
-        rRect(e.x-rs*0.4, bodyY-rs*0.4, rs*0.8, rs*0.8, 2); ctx.fill();
-        // 护肩
+        ctx.beginPath(); ctx.arc(e.x, bodyY, rs*0.55, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = darkColor;
-        ctx.fillRect(e.x-rs*0.6, bodyY-rs*0.4, rs*0.2, rs*0.15);
-        ctx.fillRect(e.x+rs*0.4, bodyY-rs*0.4, rs*0.2, rs*0.15);
-        // 护目镜（两横条）
-        ctx.fillStyle = '#2c3e50';
-        ctx.fillRect(e.x-rs*0.3, bodyY-rs*0.2, rs*0.6, 4);
-        ctx.fillStyle = '#e74c3c';
-        ctx.fillRect(e.x-rs*0.2, bodyY-rs*0.2, rs*0.15, 4);
-        ctx.fillRect(e.x+rs*0.05, bodyY-rs*0.2, rs*0.15, 4);
+        ctx.beginPath(); ctx.arc(e.x, bodyY+rs*0.15, rs*0.45, 0, Math.PI, false); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(e.x-4, bodyY-3, 3, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x+4, bodyY-3, 3, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#333';
+        ctx.beginPath(); ctx.arc(e.x-4, bodyY-3, 1.5, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x+4, bodyY-3, 1.5, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(e.x, bodyY+2, 4, 0.1, Math.PI-0.1); ctx.stroke();
         break;
       }
       case 'boss': {
-        // BOSS — 带王冠的大圆 + 披风
+        // 胖队长 — 带王冠的可爱大胖
         const rs = sz*0.75;
-        // 披风
-        ctx.fillStyle = darkColor;
-        ctx.beginPath();
-        ctx.moveTo(e.x-rs*0.9, bodyY-rs*0.1);
-        ctx.lineTo(e.x-rs*0.5, bodyY+rs*0.5);
-        ctx.lineTo(e.x+rs*0.5, bodyY+rs*0.5);
-        ctx.lineTo(e.x+rs*0.9, bodyY-rs*0.1);
-        ctx.closePath(); ctx.fill();
-        // 身体
-        ctx.shadowColor = mainColor; ctx.shadowBlur = 12;
         ctx.fillStyle = mainColor;
-        ctx.beginPath(); ctx.arc(e.x, bodyY, rs*0.5, 0, Math.PI*2); ctx.fill();
-        ctx.shadowBlur = 0;
-        // 王冠
-        ctx.fillStyle = '#f1c40f';
+        ctx.beginPath(); ctx.arc(e.x, bodyY, rs*0.55, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#FFD54F';
         ctx.beginPath();
-        ctx.moveTo(e.x-rs*0.35, bodyY-rs*0.5);
-        ctx.lineTo(e.x-rs*0.45, bodyY-rs*0.8);
-        ctx.lineTo(e.x-rs*0.2, bodyY-rs*0.6);
-        ctx.lineTo(e.x, bodyY-rs*0.85);
-        ctx.lineTo(e.x+rs*0.2, bodyY-rs*0.6);
-        ctx.lineTo(e.x+rs*0.45, bodyY-rs*0.8);
-        ctx.lineTo(e.x+rs*0.35, bodyY-rs*0.5);
+        ctx.moveTo(e.x-rs*0.3, bodyY-rs*0.45);
+        ctx.lineTo(e.x-rs*0.38, bodyY-rs*0.72);
+        ctx.lineTo(e.x-rs*0.15, bodyY-rs*0.55);
+        ctx.lineTo(e.x, bodyY-rs*0.78);
+        ctx.lineTo(e.x+rs*0.15, bodyY-rs*0.55);
+        ctx.lineTo(e.x+rs*0.38, bodyY-rs*0.72);
+        ctx.lineTo(e.x+rs*0.3, bodyY-rs*0.45);
         ctx.closePath(); ctx.fill();
-        // 眼睛（红光）
-        ctx.fillStyle = '#ff4444';
-        ctx.shadowColor = '#ff4444'; ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.arc(e.x-4, bodyY-2, 2.5, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.arc(e.x+4, bodyY-2, 2.5, 0, Math.PI*2); ctx.fill();
-        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(e.x-5, bodyY-2, 3, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x+5, bodyY-2, 3, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#333';
+        ctx.beginPath(); ctx.arc(e.x-5, bodyY-2, 1.5, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.x+5, bodyY-2, 1.5, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(e.x, bodyY+4, 5, 0.15, Math.PI-0.15); ctx.stroke();
         break;
       }
       case 'flying': {
@@ -602,25 +568,22 @@ function drawEnemies(gs) {
       ctx.beginPath(); ctx.arc(e.x, bodyY, sz+5, 0, Math.PI*2); ctx.stroke();
       ctx.setLineDash([]);
     }
-    // 中毒（绿色粒子）
+    // 缠绕效果（绿色粒子）
     if (e.poisonTimer > 0) {
-      ctx.fillStyle = 'rgba(0,184,148,0.2)';
+      ctx.fillStyle = 'rgba(76,175,80,0.2)';
       ctx.beginPath(); ctx.arc(e.x, bodyY, sz+3, 0, Math.PI*2); ctx.fill();
-      // 飘动的毒粒子
       const t = Date.now()*0.003;
-      ctx.fillStyle = 'rgba(0,184,148,0.4)';
+      ctx.fillStyle = 'rgba(129,199,132,0.5)';
       ctx.beginPath(); ctx.arc(e.x-4+Math.sin(t)*3, bodyY-sz-3, 2, 0, Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(e.x+4+Math.cos(t+1)*3, bodyY-sz-6, 1.5, 0, Math.PI*2); ctx.fill();
     }
 
-    // ======= 血条 =======
+    // ======= 进度条（避免红色血腥感） =======
     const bw=cs*0.55, bh=3.5, bx=e.x-bw/2, by=bodyY-sz*0.8-sz-6;
-    // 血条背景
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
     rRect(bx-0.5, by-0.5, bw+1, bh+1, 2); ctx.fill();
-    // 血条填充
     const hr = e.hp/e.maxHp;
-    ctx.fillStyle = hr>0.5?'#2ecc71':hr>0.25?'#f39c12':'#e74c3c';
+    ctx.fillStyle = hr>0.5?'#66BB6A':hr>0.25?'#FFA726':'#FFB74D';
     rRect(bx, by, bw*hr, bh, 1.5); ctx.fill();
   }
 }
@@ -654,99 +617,143 @@ function drawParticles(gs) {
 function drawHUD(gs) {
   const cs = _getCellSize();
   const saTop = SAFE_AREA.top;
-  // 顶部状态栏
-  ctx.fillStyle = 'rgba(30,60,20,0.85)';
-  rRect(4, saTop, winW-8, 44, 12); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-  ctx.lineWidth = 1; rRect(4, saTop, winW-8, 44, 12); ctx.stroke();
-  
-  txt(`❤️ ${gs.lives}`, winW*0.12, saTop+22, gs.lives<=5?'#ff4757':'#ff6b81', 15);
-  txt(`💰 ${gs.gold}`, winW*0.37, saTop+22, '#2E7D32', 15);
-  txt(`🌊 ${gs.wave}/${gs.totalWaves}`, winW*0.63, saTop+22, '#3498db', 15);
-  
-  ctx.fillStyle = 'rgba(255,255,255,0.15)';
-  rRect(winW-38, saTop+7, 30, 30, 8); ctx.fill();
-  txt(SharedState.isPaused?'▶️':'⏸️', winW-23, saTop+22, null, 18);
+  const barH = UI.TOP_BAR_H;
 
-  // 底部工具栏 - 塔选择
-  const by = winH-52;
-  ctx.fillStyle = 'rgba(30,60,20,0.9)';
-  ctx.fillRect(0, by, winW, 52);
-  // 顶部高光线
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  ctx.fillRect(0, by, winW, 1);
+  // 左上角品牌
+  ctx.font = `bold ${Math.round(winW * 0.045)}px sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#F9A825';
+  ctx.strokeStyle = '#5D4037'; ctx.lineWidth = 2;
+  ctx.strokeText('小胖子快跑', 10, saTop + 14);
+  ctx.fillText('小胖子快跑', 10, saTop + 14);
 
-  const types = ['arrow','cannon','magic','ice','poison'];
-  const iw = winW/types.length;
+  // 胶囊状态条
+  const pillH = 28, pillY = saTop + barH - pillH - 2;
+  const pw = winW * 0.2;
+  drawPillBadge(ctx, winW * 0.06, pillY, pw, pillH, '❤️', gs.lives, gs.lives <= 5 ? 'rgba(255,152,0,0.85)' : 'rgba(0,0,0,0.55)');
+  drawPillBadge(ctx, winW * 0.06 + pw + 6, pillY, pw, pillH, '💰', gs.gold, 'rgba(0,0,0,0.55)');
+  drawPillBadge(ctx, winW * 0.06 + (pw + 6) * 2, pillY, pw, pillH, '🌊', `${gs.wave}/${gs.totalWaves}`, 'rgba(0,0,0,0.55)');
+
+  // 圆形暂停 → 设计图圆角方形
+  const ps = 32, pcx = winW - 26, pcy = saTop + barH / 2 + 4;
+  ctx.fillStyle = 'rgba(27,94,32,0.88)';
+  rRect(pcx - ps / 2, pcy - ps / 2, ps, ps, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5;
+  rRect(pcx - ps / 2, pcy - ps / 2, ps, ps, 8); ctx.stroke();
+  txt(SharedState.isPaused ? '▶' : '⏸', pcx, pcy, '#fff', 14);
+
+  // 底部深绿选塔栏
+  const by = winH - UI.BOTTOM_BAR_H;
+  drawBottomTowerBar(ctx, 0, by, winW, UI.BOTTOM_BAR_H);
+  const types = ['arrow', 'cannon', 'magic', 'ice', 'poison'];
+  const slotPad = 6;
+  const iw = (winW - slotPad * (types.length + 1)) / types.length;
   for (let i = 0; i < types.length; i++) {
     const s = TOWER_STATS[types[i]];
     const aff = gs.gold >= s.cost;
     const selected = SharedState.selectedTowerType === types[i];
-    ctx.fillStyle = selected ? 'rgba(46,125,50,0.3)' : (aff ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)');
-    rRect(i*iw+3, by+3, iw-6, 46, 8); ctx.fill();
+    const sx = slotPad + i * (iw + slotPad);
+    const sy = by + 6;
+    ctx.fillStyle = selected ? 'rgba(129,199,132,0.35)' : 'rgba(0,0,0,0.25)';
+    rRect(sx, sy, iw, UI.BOTTOM_BAR_H - 12, 8); ctx.fill();
     if (selected) {
-      ctx.strokeStyle = '#2E7D32'; ctx.lineWidth = 2;
-      rRect(i*iw+3, by+3, iw-6, 46, 8); ctx.stroke();
+      ctx.strokeStyle = '#A5D6A7'; ctx.lineWidth = 2;
+      ctx.shadowColor = '#81C784'; ctx.shadowBlur = 8;
+      rRect(sx, sy, iw, UI.BOTTOM_BAR_H - 12, 8); ctx.stroke();
+      ctx.shadowBlur = 0;
     }
-    ctx.font = `${Math.round(22)}px sans-serif`;
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(s.icon||'🔵', i*iw+iw/2, by+16);
-    ctx.fillStyle = aff ? '#2E7D32' : '#555';
-    ctx.font = `${Math.round(11)}px sans-serif`;
-    ctx.fillText(`${s.cost}💰`, i*iw+iw/2, by+36);
+    ctx.font = `${Math.round(Math.min(iw * 0.45, 24))}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = aff ? '#fff' : '#888';
+    ctx.fillText(s.icon || '🔵', sx + iw / 2, sy + (UI.BOTTOM_BAR_H - 12) * 0.38);
+    ctx.font = `bold ${Math.round(10)}px sans-serif`;
+    ctx.fillStyle = aff ? '#FFEB3B' : '#666';
+    ctx.fillText(`💰${s.cost}`, sx + iw / 2, sy + (UI.BOTTOM_BAR_H - 12) * 0.78);
   }
 
-  // 波次提示
-  const bb = _getGridOffset().y + cs*9;
+  const bb = _getGridOffset().y + cs * 9;
   if (!gs.waveInProgress && gs.nextWaveReady && !gs.gameOver && !gs.victory) {
-    const al = Math.sin(Date.now()*0.004)*0.25+0.75;
-    ctx.fillStyle = `rgba(56,142,60,${al})`;
-    rRect(winW*0.18, bb+8, winW*0.64, 34, 17); ctx.fill();
-    txt(`🌊 第${gs.wave+1}波 · ${gs.gold}💰 · 点击空地部署防御`, winW/2, bb+25, '#fff', 13);
+    const al = Math.sin(Date.now() * 0.004) * 0.15 + 0.9;
+    const bw = winW * 0.82, bh = 34;
+    drawRibbonBanner(ctx, (winW - bw) / 2, bb + 6, bw, bh,
+      `🌊 第${gs.wave + 1}波 · 点击空地部署防御`, al);
   }
 }
 
 function drawModal(gs, victory) {
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  ctx.fillStyle = 'rgba(0,0,0,0.68)';
   ctx.fillRect(0, 0, winW, winH);
-  const mw = winW*0.78, mh = winH*0.40, mx = (winW-mw)/2, my = (winH-mh)/2;
-  ctx.fillStyle = 'rgba(30,50,20,0.9)';
+  const mw = winW * 0.82, mh = winH * 0.44, mx = (winW - mw) / 2, my = (winH - mh) / 2;
+
+  ctx.fillStyle = victory ? 'rgba(27,60,30,0.95)' : 'rgba(30,30,30,0.95)';
   rRect(mx, my, mw, mh, 18); ctx.fill();
-    ctx.strokeStyle = victory ? '#2E7D32' : '#c0392b';
-  ctx.lineWidth = 2; rRect(mx, my, mw, mh, 18); ctx.stroke();
-  txt(victory?'🏆':'💀', winW/2, my+mh*0.14, null, winW*0.11);
-  txt(victory?'胜 利！':'游 戏 结 束', winW/2, my+mh*0.32, victory?'#2E7D32':'#c0392b', 24);
-  txt(`❤️剩余生命: ${gs.lives}  👾击杀: ${gs.enemiesKilled}  🌊到达波次: ${gs.wave}/${gs.totalWaves}`,
-    winW/2, my+mh*0.48, '#aaa', 12);
+  ctx.strokeStyle = victory ? '#66BB6A' : '#FFB74D';
+  ctx.lineWidth = 3; rRect(mx, my, mw, mh, 18); ctx.stroke();
+
+  txt(victory ? '🏆' : '😔', winW / 2, my + mh * 0.12, null, winW * 0.12);
+  drawOutlinedText(ctx, victory ? '胜利！' : '挑战失败', winW / 2, my + mh * 0.28,
+    winW * 0.07, victory ? '#A5D6A7' : '#FFB74D', victory ? '#1B5E20' : '#4E342E');
+
+  // 统计内嵌框 — 横向排列
+  const sx = mx + mw * 0.06, sy = my + mh * 0.38, sw = mw * 0.88, sh = mh * 0.24;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  rRect(sx, sy, sw, sh, 10); ctx.fill();
+  const stats = [
+    { icon: '❤️', text: `剩余生命: ${gs.lives}`, color: '#fff' },
+    { icon: '⭐', text: `击退: ${gs.enemiesKilled}`, color: '#CE93D8' },
+    { icon: '🌊', text: `到达波次: ${gs.wave}/${gs.totalWaves}`, color: '#90CAF9' },
+  ];
+  const colW = sw / 3;
+  stats.forEach((st, i) => {
+    const cx = sx + colW * i + colW / 2;
+    ctx.font = `${Math.round(11)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = st.color;
+    ctx.fillText(`${st.icon} ${st.text}`, cx, sy + sh / 2);
+    if (i > 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(sx + colW * i, sy + 8); ctx.lineTo(sx + colW * i, sy + sh - 8); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  });
+
   if (victory) {
     const lv = LEVELS.find(l => l.id === gs.levelId);
     if (lv) {
       let stars = 1;
-      if (gs.lives >= lv.stars.one) stars = 1;
       if (gs.lives >= lv.stars.two) stars = 2;
       if (gs.lives >= lv.stars.three) stars = 3;
-      txt('⭐'.repeat(stars), winW/2, my+mh*0.60, '#2E7D32', winW*0.06);
+      drawStarRow(ctx, winW / 2 - winW * 0.12, my + mh * 0.68, stars, winW * 0.07, 8);
     }
   }
-  const bw2 = mw*0.6, bh2 = 40;
-  const isNextUnlocked = victory && gs.levelId < LEVELS.length && SharedState.unlockedLevels.includes(gs.levelId+1);
-  const btnColor = isNextUnlocked ? '#43A047' : (victory ? '#388E3C' : '#c0392b');
-  btn((winW-bw2)/2, my+mh*0.73, bw2, bh2, btnColor, 10);
-  txt(isNextUnlocked?'➡️ 下一关':'🔄 再来一次', winW/2, my+mh*0.73+bh2/2, '#fff', winW*0.045);
+
+  const bw2 = mw * 0.62, bh2 = 44;
+  const isNext = victory && gs.levelId < LEVELS.length && SharedState.unlockedLevels.includes(gs.levelId + 1);
+  const btnColor = isNext ? '#43A047' : (victory ? '#388E3C' : '#FF9800');
+  btn((winW - bw2) / 2, my + mh * 0.78, bw2, bh2, btnColor, 12);
+  txt(isNext ? '➡️ 下一关' : '🔄 再来一次', winW / 2, my + mh * 0.78 + bh2 / 2, '#fff', winW * 0.042);
 }
 
 function drawSettings() {
-  clear(); bgGrad();
-  txt('设 置', winW/2, SAFE_AREA.top + 30, '#2E7D32', winW*0.055);
-  txt('← 返回', 40, SAFE_AREA.top + 30, '#555', winW*0.04, 'left');
-  const iy = SAFE_AREA.top + 90;
-  ctx.fillStyle = 'rgba(46,125,50,0.08)';
-  rRect(winW*0.05, iy, winW*0.9, 44, 10); ctx.fill();
-  txt(`🎵 背景音乐: ${SharedState.settings.music?'✅ 开':'❌ 关'}`, winW*0.3, iy+22, '#555', 15, 'left');
-  rRect(winW*0.05, iy+54, winW*0.9, 44, 10); ctx.fill();
-  txt(`🔊 游戏音效: ${SharedState.settings.sfx?'✅ 开':'❌ 关'}`, winW*0.3, iy+76, '#555', 15, 'left');
-  btn(winW*0.2, winH-130, winW*0.6, 48, '#c0392b', 10);
-  txt('🗑️ 清除所有存档', winW/2, winH-106, '#fff', 16);
+  clear(); drawMeadowBackground(ctx, winW, winH);
+  const top = SAFE_AREA.top;
+  txt('← 返回', 36, top + 28, '#555', winW * 0.04, 'left');
+  drawOutlinedText(ctx, '设置', winW / 2, top + 28, winW * 0.065, '#2E7D32', '#fff');
+
+  const iy = top + 88, rw = winW * 0.88, rh = 52, rx = (winW - rw) / 2;
+  drawSettingsRow(ctx, rx, iy, rw, rh, '🎵', '背景音乐:', SharedState.settings.music);
+  drawSettingsRow(ctx, rx, iy + rh + 14, rw, rh, '🔊', '游戏音效:', SharedState.settings.sfx);
+
+  const bw = rw * 0.85, bh = 50;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  btn(rx + (rw - bw) / 2, winH - 130, bw, bh, '#FF7043', 12);
+  ctx.restore();
+  ctx.font = `bold ${Math.round(15)}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('🗑️  清除所有存档', winW / 2, winH - 105);
 }
 
 // ======== Exports ========
@@ -754,5 +761,6 @@ module.exports = {
   initRenderer, drawMenu, drawLevelSelect, drawGame, drawSettings,
   get winW(){return winW}, get winH(){return winH},
   getCellSize: () => _getCellSize ? _getCellSize() : 40,
-  getGridOffset: () => _getGridOffset ? _getGridOffset() : { x: 0, y: SAFE_AREA.top + 48 },
+  getGridOffset: () => _getGridOffset ? _getGridOffset() : { x: 0, y: SAFE_AREA.top + UI.TOP_BAR_H },
+  UI,
 };

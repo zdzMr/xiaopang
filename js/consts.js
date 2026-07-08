@@ -26,7 +26,7 @@ const COLORS = {
   PATH: '#533483',
   GRASS: '#1a3a2e',
   GOLD: '#ffd700',
-  HP_BAR: '#e74c3c',
+  HP_BAR: '#FFA726',
   HP_BG: '#444',
   UI_BG: 'rgba(0,0,0,0.7)',
   BTN: '#e94560',
@@ -46,10 +46,10 @@ const TOWER_COLORS = {
 
 const TOWER_NAMES = {
   arrow: '弓箭塔',
-  cannon: '炮塔',
+  cannon: '石弹塔',
   magic: '魔法塔',
   ice: '冰霜塔',
-  poison: '毒塔',
+  poison: '藤蔓塔',
 };
 
 // 安全区域（刘海屏），由 init 时设置
